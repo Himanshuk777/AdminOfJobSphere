@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JobSphere - Admin Center</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        js: {
+                            bg: '#f5f7ff',
+                            text: '#1a1a2e',
+                            muted: '#666666',
+                            primary: '#667eea',
+                            primaryDark: '#5a6fd6',
+                            secondary: '#764ba2',
+                            accent: '#f5576c',
+                            card: '#ffffff',
+                            border: '#e8e8e8'
+                        }
+                    },
+                    backgroundImage: {
+                        'gradient-primary': 'linear-gradient(135deg, #667eea, #764ba2)',
+                        'gradient-accent': 'linear-gradient(135deg, #f5576c, #f093fb)',
+                        'gradient-success': 'linear-gradient(135deg, #11998e, #38ef7d)',
+                        'gradient-warning': 'linear-gradient(135deg, #f6d365, #fda085)',
+                        'gradient-info': 'linear-gradient(135deg, #84fab0, #8fd3f4)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Base overrides & JobSphere feel */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 10px; }
+        
+        .hide { display: none !important; }
+
+        /* Custom Input focus rings */
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea !important;
+            box-shadow: 0 0 0 4px rgba(102,126,234,0.1);
+        }
+
+        /* Nav item active state */
+        .nav-item.active {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            font-weight: 600;
+        }
+        .nav-item.active i { color: #667eea; }
+
+        /* Custom Popup Select UI (JobSphere Style) */
+        .popup-select-trigger {
+            padding: 10px 16px; border: 2px solid #e8e8e8; border-radius: 12px; font-size: 14px; outline: none; transition: 0.3s; background: #fff; cursor: pointer; display: flex; justify-content: space-between; align-items: center; width: 100%;
+        }
+        .popup-select-trigger:focus, .popup-select-trigger:active { border-color:#667eea; box-shadow:0 0 0 4px rgba(102,126,234,.1); }
+        .popup-select-trigger .placeholder { color: #1a1a2e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500;}
+        .popup-select-trigger::after {
+            content: ''; width: 8px; height: 8px; border-right: 2px solid #667eea; border-bottom: 2px solid #667eea; transform: rotate(45deg); margin-top: -4px; transition: 0.3s;
+        }
+        .popup-list-item { padding: 12px 15px; border-radius: 10px; background:#f8f9fa; cursor:pointer; font-size:14px; transition:0.2s; color:#333; font-weight:500; margin-bottom: 6px; }
+        .popup-list-item:hover, .popup-list-item.selected { background: linear-gradient(135deg, #667eea, #764ba2); color:#fff; }
+    </style>
+</head>
+<body class="bg-js-bg text-js-text font-sans h-screen flex overflow-hidden">
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="fixed inset-0 z-[100] bg-js-bg flex items-center justify-center px-4">
+        <div class="bg-js-card p-8 rounded-2xl shadow-[0_4px_25px_rgba(0,0,0,0.08)] max-w-sm w-full text-center">
+            <div class="w-16 h-16 bg-gradient-primary rounded-full flex items-center justify-center mx-auto mb-4 text-white">
+                <i data-lucide="shield-check" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-primary mb-2">Admin Login</h2>
+            <p class="text-js-muted text-sm mb-6">Enter the administrative password to access the dashboard.</p>
+            
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <input type="password" id="admin-pass" placeholder="Password" class="w-full px-4 py-3 border-2 border-js-border rounded-xl text-sm transition-all focus:border-js-primary outline-none" required>
+                <button type="submit" class="w-full py-3 bg-gradient-primary text-white rounded-xl font-semibold shadow-md hover:shadow-lg transform transition hover:-translate-y-0.5">
+                    Access Dashboard
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- DASHBOARD LAYOUT (Hidden initially) -->
+    <div id="dashboard-layout" class="flex w-full h-full hide relative">
+
+        <!-- Mobile Overlay -->
+        <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/40 z-20 hide md:hidden backdrop-blur-sm transition-opacity"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-js-card border-r border-js-border flex flex-col transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-300 ease-in-out shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+            <div class="h-16 flex items-center px-6 border-b border-js-border shrink-0">
+                <i data-lucide="layers" class="w-6 h-6 text-js-primary mr-2"></i>
+                <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-primary tracking-tight">JobSphere Admin</span>
+            </div>
+            
+            <nav class="flex-1 py-4 px-4 space-y-1.5 overflow-y-auto">
+                <button onclick="navTo('dashboard')" id="nav-dashboard" class="nav-item active w-full flex items-center px-4 py-3 text-sm font-medium rounded-xl text-js-muted hover:bg-[#f5f7ff] hover:text-js-primary transition-all">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5 mr-3"></i> Dashboard
+                </button>
+                <button onclick="navTo('jobs')" id="nav-jobs" class="nav-item w-full flex items-center px-4 py-3 text-sm font-medium rounded-xl text-js-muted hover:bg-[#f5f7ff] hover:text-js-primary transition-all">
+                    <i data-lucide="briefcase" class="w-5 h-5 mr-3"></i> Manage Jobs
+                </button>
+                <button onclick="navTo('users')" id="nav-users" class="nav-item w-full flex items-center px-4 py-3 text-sm font-medium rounded-xl text-js-muted hover:bg-[#f5f7ff] hover:text-js-primary transition-all">
+                    <i data-lucide="users" class="w-5 h-5 mr-3"></i> User Base
+                </button>
+                <button onclick="navTo('banners')" id="nav-banners" class="nav-item w-full flex items-center px-4 py-3 text-sm font-medium rounded-xl text-js-muted hover:bg-[#f5f7ff] hover:text-js-primary transition-all">
+                    <i data-lucide="image" class="w-5 h-5 mr-3"></i> Marquee Banners
+                </button>
+                <button onclick="navTo('ai')" id="nav-ai" class="nav-item w-full flex items-center px-4 py-3 text-sm font-medium rounded-xl text-js-muted hover:bg-[#f5f7ff] hover:text-js-primary transition-all">
+                    <i data-lucide="bot" class="w-5 h-5 mr-3"></i> AI Settings
+                </button>
+                <button onclick="navTo('feedback')" id="nav-feedback" class="nav-item w-full flex items-center px-4 py-3 text-sm font-medium rounded-xl text-js-muted hover:bg-[#f5f7ff] hover:text-js-primary transition-all">
+                    <i data-lucide="message-square" class="w-5 h-5 mr-3"></i> Feedback
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-js-border">
+                <button onclick="handleLogout()" class="w-full flex items-center justify-center px-4 py-2.5 text-sm font-medium rounded-xl text-[#f5576c] bg-[rgba(245,87,108,0.1)] hover:bg-[rgba(245,87,108,0.2)] transition-colors">
+                    <i data-lucide="log-out" class="w-4 h-4 mr-2"></i> Log Out
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col h-screen overflow-hidden relative">
+            
+            <!-- Header -->
+            <header class="h-16 flex items-center justify-between px-4 md:px-8 border-b border-js-border bg-white/80 backdrop-blur-md z-10 shrink-0">
+                <div class="flex items-center">
+                    <button onclick="toggleSidebar()" class="p-2 -ml-2 mr-2 text-js-muted hover:bg-js-bg rounded-lg md:hidden">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-js-text" id="page-title">Dashboard Overview</h1>
+                </div>
+                <div class="flex items-center">
+                    <div class="hidden sm:flex items-center text-xs font-bold text-[#11998e] bg-[rgba(17,153,142,0.1)] px-3 py-1.5 rounded-full border border-[rgba(17,153,142,0.2)]">
+                        <div class="w-2 h-2 rounded-full bg-[#11998e] mr-2 animate-pulse"></div> Live Sync
+                    </div>
+                </div>
+            </header>
+
+            <!-- Scrollable Content -->
+            <div class="flex-1 overflow-y-auto p-4 md:p-8 w-full">
+                
+                <!-- DASHBOARD SECTION -->
+                <section id="section-dashboard" class="space-y-6 max-w-7xl mx-auto">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Stat Card 1: Total Jobs -->
+                        <div onclick="openJobsBreakdownModal()" class="bg-js-card border border-js-border p-6 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-1 transition-transform relative overflow-hidden group cursor-pointer">
+                            <div class="w-12 h-12 bg-gradient-primary text-white rounded-full flex items-center justify-center mb-4 shadow-md group-hover:scale-110 transition-transform"><i data-lucide="briefcase"></i></div>
+                            <h3 class="text-js-muted text-sm font-semibold uppercase tracking-wider mb-1">Total Jobs</h3>
+                            <p class="text-4xl font-extrabold text-js-text" id="stat-jobs">0</p>
+                            <div class="absolute bottom-4 right-4 text-js-primary opacity-0 group-hover:opacity-100 transition-opacity"><i data-lucide="arrow-right-circle"></i></div>
+                        </div>
+                        
+                        <!-- Stat Card 2: Total Users -->
+                        <div onclick="navTo('users')" class="bg-js-card border border-js-border p-6 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-1 transition-transform relative overflow-hidden group cursor-pointer">
+                            <div class="w-12 h-12 bg-gradient-accent text-white rounded-full flex items-center justify-center mb-4 shadow-md group-hover:scale-110 transition-transform"><i data-lucide="users"></i></div>
+                            <h3 class="text-js-muted text-sm font-semibold uppercase tracking-wider mb-1">Total Users</h3>
+                            <p class="text-4xl font-extrabold text-js-text" id="stat-users">0</p>
+                            <div class="absolute bottom-4 right-4 text-js-accent opacity-0 group-hover:opacity-100 transition-opacity"><i data-lucide="arrow-right-circle"></i></div>
+                        </div>
+
+                        <!-- Stat Card 3: Applications -->
+                        <div onclick="openAppsModal()" class="bg-js-card border border-js-border p-6 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-1 transition-transform relative overflow-hidden group cursor-pointer">
+                            <div class="w-12 h-12 bg-gradient-success text-white rounded-full flex items-center justify-center mb-4 shadow-md group-hover:scale-110 transition-transform"><i data-lucide="file-check-2"></i></div>
+                            <h3 class="text-js-muted text-sm font-semibold uppercase tracking-wider mb-1">Applications</h3>
+                            <p class="text-4xl font-extrabold text-js-text" id="stat-apps">0</p>
+                            <div class="absolute bottom-4 right-4 text-[#11998e] opacity-0 group-hover:opacity-100 transition-opacity"><i data-lucide="arrow-right-circle"></i></div>
+                        </div>
+
+                        <!-- Stat Card 4: Job Seekers -->
+                        <div onclick="openUserListModal('seeker')" class="bg-js-card border border-js-border p-6 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-1 transition-transform relative overflow-hidden group cursor-pointer">
+                            <div class="w-12 h-12 bg-gradient-info text-white rounded-full flex items-center justify-center mb-4 shadow-md group-hover:scale-110 transition-transform"><i data-lucide="user-search"></i></div>
+                            <h3 class="text-js-muted text-sm font-semibold uppercase tracking-wider mb-1">Job Seekers</h3>
+                            <p class="text-4xl font-extrabold text-js-text" id="stat-seekers">0</p>
+                            <div class="absolute bottom-4 right-4 text-[#11998e] opacity-0 group-hover:opacity-100 transition-opacity"><i data-lucide="arrow-right-circle"></i></div>
+                        </div>
+
+                        <!-- Stat Card 5: Companies/Posters -->
+                        <div onclick="openUserListModal('poster')" class="bg-js-card border border-js-border p-6 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-1 transition-transform relative overflow-hidden group cursor-pointer">
+                            <div class="w-12 h-12 bg-gradient-warning text-white rounded-full flex items-center justify-center mb-4 shadow-md group-hover:scale-110 transition-transform"><i data-lucide="building-2"></i></div>
+                            <h3 class="text-js-muted text-sm font-semibold uppercase tracking-wider mb-1">Companies (Posters)</h3>
+                            <p class="text-4xl font-extrabold text-js-text" id="stat-posters">0</p>
+                            <div class="absolute bottom-4 right-4 text-[#eab308] opacity-0 group-hover:opacity-100 transition-opacity"><i data-lucide="arrow-right-circle"></i></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- JOBS SECTION -->
+                <section id="section-jobs" class="hide space-y-4 max-w-7xl mx-auto">
+                    <div class="flex flex-col sm:flex-row justify-between items-center bg-white p-4 rounded-2xl shadow-sm border border-js-border gap-4">
+                        <p class="text-sm text-js-muted w-full sm:w-auto text-center sm:text-left">Manage all jobs or add a new one.</p>
+                        <button onclick="openJobModal(null)" class="bg-gradient-primary text-white px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center shadow-md hover:shadow-lg transition-all w-full sm:w-auto justify-center">
+                            <i data-lucide="plus" class="w-4 h-4 mr-2"></i> Add a Job
+                        </button>
+                    </div>
+                    <div class="bg-js-card border border-js-border rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm text-js-text whitespace-nowrap">
+                                <thead class="text-xs text-js-muted uppercase bg-[#f8f9fa] border-b border-js-border">
+                                    <tr>
+                                        <th class="px-6 py-4 font-bold">Job Title</th>
+                                        <th class="px-6 py-4 font-bold">Company</th>
+                                        <th class="px-6 py-4 font-bold">Type</th>
+                                        <th class="px-6 py-4 font-bold">Location</th>
+                                        <th class="px-6 py-4 font-bold">Salary</th>
+                                        <th class="px-6 py-4 text-right font-bold">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="jobs-tbody" class="divide-y divide-js-border">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- USERS SECTION -->
+                <section id="section-users" class="hide space-y-4 max-w-7xl mx-auto">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-js-border">
+                        <div class="relative w-full">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i data-lucide="search" class="w-5 h-5 text-js-muted"></i>
+                            </div>
+                            <input type="text" id="user-search" onkeyup="renderUsers()" class="w-full bg-[#f8f9fa] border border-js-border rounded-xl pl-10 pr-4 py-3 text-sm focus:border-js-primary transition-all outline-none" placeholder="Search by name, username, phone or email...">
+                        </div>
+                    </div>
+                    <div class="bg-js-card border border-js-border rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm text-js-text whitespace-nowrap">
+                                <thead class="text-xs text-js-muted uppercase bg-[#f8f9fa] border-b border-js-border">
+                                    <tr>
+                                        <th class="px-6 py-4 font-bold">Name / Username</th>
+                                        <th class="px-6 py-4 font-bold">Email / Mobile Number</th>
+                                        <th class="px-6 py-4 font-bold">Account Type</th>
+                                        <th class="px-6 py-4 text-right font-bold">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="users-tbody" class="divide-y divide-js-border">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- BANNERS SECTION -->
+                <section id="section-banners" class="hide space-y-6 max-w-7xl mx-auto">
+                    <div class="flex justify-between items-center bg-white p-4 rounded-2xl shadow-sm border border-js-border">
+                        <p class="text-sm text-js-muted hidden sm:block">Manage the scrolling marquee banners.</p>
+                        <button onclick="openBannerModal()" class="bg-gradient-primary text-white px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center shadow-md hover:shadow-lg transition-all w-full sm:w-auto justify-center">
+                            <i data-lucide="plus" class="w-4 h-4 mr-2"></i> Create Banner
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="banners-grid">
+                        <!-- Populated via JS -->
+                    </div>
+                </section>
+
+                <!-- AI CONFIG SECTION -->
+                <section id="section-ai" class="hide max-w-2xl mx-auto space-y-6">
+                    <div class="bg-js-card border border-js-border rounded-2xl p-6 md:p-8 shadow-[0_4px_25px_rgba(0,0,0,0.05)] relative overflow-hidden">
+                        <div class="absolute -top-16 -right-16 w-32 h-32 bg-js-primary opacity-10 rounded-full blur-2xl"></div>
+                        <div class="flex items-center gap-4 mb-6 pb-6 border-b border-js-border">
+                            <div class="w-12 h-12 bg-gradient-primary rounded-xl flex items-center justify-center text-white shadow-md">
+                                <i data-lucide="bot" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-js-text">Joby AI Settings</h3>
+                                <p class="text-sm text-js-muted">Configure OpenRouter API parameters.</p>
+                            </div>
+                        </div>
+
+                        <form onsubmit="saveAIConfig(event)" class="space-y-5">
+                            <div>
+                                <label class="block text-sm font-semibold text-js-text mb-1.5">OpenRouter API Key</label>
+                                <input type="password" id="ai-apikey" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-3 text-sm focus:border-js-primary transition-all" placeholder="sk-or-v1-..." required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-js-text mb-1.5">AI Model</label>
+                                <input type="text" id="ai-model" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-3 text-sm focus:border-js-primary transition-all" placeholder="e.g. openai/gpt-3.5-turbo" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-js-text mb-1.5">System Role / Personality</label>
+                                <textarea id="ai-role" rows="4" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-3 text-sm focus:border-js-primary transition-all resize-y" placeholder="You are Joby, an AI career assistant..." required></textarea>
+                            </div>
+                            <button type="submit" class="w-full bg-gradient-primary text-white px-6 py-3.5 rounded-xl text-sm font-bold flex items-center justify-center shadow-lg hover:shadow-xl transition-all hover:-translate-y-0.5 mt-2">
+                                <i data-lucide="save" class="w-4 h-4 mr-2"></i> Save Configuration
+                            </button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- FEEDBACK SECTION -->
+                <section id="section-feedback" class="hide space-y-4 max-w-7xl mx-auto">
+                    <div class="flex flex-col sm:flex-row justify-between items-center bg-white p-4 rounded-2xl shadow-sm border border-js-border gap-4">
+                        <p class="text-sm text-js-muted w-full sm:w-auto text-center sm:text-left">User feedback and inquiries.</p>
+                        <button onclick="clearAllFeedback()" class="bg-[rgba(245,87,108,0.1)] text-[#f5576c] hover:bg-[#f5576c] hover:text-white px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center transition-all w-full sm:w-auto justify-center">
+                            <i data-lucide="trash-2" class="w-4 h-4 mr-2"></i> Clear All Feedback
+                        </button>
+                    </div>
+                    <div class="bg-js-card border border-js-border rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm text-js-text min-w-[600px]">
+                                <thead class="text-xs text-js-muted uppercase bg-[#f8f9fa] border-b border-js-border">
+                                    <tr>
+                                        <th class="px-6 py-4 font-bold w-1/4">User Info</th>
+                                        <th class="px-6 py-4 font-bold w-2/4">Message</th>
+                                        <th class="px-6 py-4 font-bold w-1/4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="feedback-tbody" class="divide-y divide-js-border">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODALS -->
+
+    <!-- CUSTOM POPUP LIST MODAL (Z-80) -->
+    <div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[80] flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300" id="popupListModal">
+        <div class="bg-white rounded-2xl w-full max-w-xs overflow-hidden shadow-2xl flex flex-col transform scale-95 transition-transform duration-300">
+            <div class="px-5 py-4 border-b border-js-border flex justify-between items-center bg-[#f8f9fa]">
+                <h3 id="popupListTitle" class="text-lg font-bold text-js-text">Select Option</h3>
+                <button onclick="closeModal('popupListModal')" class="w-8 h-8 flex items-center justify-center rounded-full bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="popupListContainer" class="p-4 flex flex-col max-h-[50vh] overflow-y-auto">
+                <!-- Options injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- JOB BREAKDOWN MODAL (Z-50) -->
+    <div id="jobs-breakdown-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('jobs-breakdown-modal')"></div>
+        <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300 relative z-10 flex flex-col">
+            <div class="px-6 py-5 border-b border-js-border flex justify-between items-center bg-[#f8f9fa]">
+                <h3 class="text-xl font-bold text-js-text">Jobs Category Breakdown</h3>
+                <button onclick="closeModal('jobs-breakdown-modal')" class="w-8 h-8 flex items-center justify-center rounded-full bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6">
+                <ul class="space-y-3" id="jobs-breakdown-list">
+                    <!-- Injected via JS -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- CATEGORY JOBS LIST MODAL (Z-60) -->
+    <div id="category-jobs-modal" class="fixed inset-0 z-[60] flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('category-jobs-modal')"></div>
+        <div class="bg-white rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300 relative z-10 flex flex-col max-h-[90vh]">
+            <div class="px-6 py-5 border-b border-js-border flex justify-between items-center bg-[#f8f9fa] shrink-0">
+                <h3 class="text-xl font-bold text-js-text bg-clip-text text-transparent bg-gradient-primary" id="category-jobs-title">Category Jobs</h3>
+                <button onclick="closeModal('category-jobs-modal')" class="w-8 h-8 flex items-center justify-center rounded-full bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="overflow-y-auto flex-1 p-0">
+                <div id="category-jobs-list" class="divide-y divide-js-border">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- USER LIST MODAL (SEEKERS/POSTERS) (Z-50) -->
+    <div id="user-list-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('user-list-modal')"></div>
+        <div class="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300 relative z-10 flex flex-col max-h-[90vh]">
+            <div class="px-6 py-5 border-b border-js-border flex justify-between items-center bg-[#f8f9fa]">
+                <h3 class="text-xl font-bold text-js-text" id="user-list-title">Users List</h3>
+                <button onclick="closeModal('user-list-modal')" class="w-8 h-8 flex items-center justify-center rounded-full bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-0 overflow-y-auto flex-1">
+                <ul id="user-list-ul" class="divide-y divide-js-border">
+                    <!-- Injected via JS -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- APPLICATIONS LIST MODAL (Z-50) -->
+    <div id="apps-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('apps-modal')"></div>
+        <div class="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300 relative z-10 flex flex-col max-h-[90vh]">
+            <div class="px-6 py-5 border-b border-js-border flex justify-between items-center bg-[#f8f9fa]">
+                <h3 class="text-xl font-bold text-js-text bg-clip-text text-transparent bg-gradient-success">Application Requests</h3>
+                <button onclick="closeModal('apps-modal')" class="w-8 h-8 flex items-center justify-center rounded-full bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-0 overflow-y-auto flex-1">
+                <ul id="apps-list" class="divide-y divide-js-border">
+                    <!-- Injected via JS -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- USER EDIT MODAL (Z-70) -->
+    <div id="user-modal" class="fixed inset-0 z-[70] flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('user-modal')"></div>
+        <div class="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300 relative z-10 flex flex-col max-h-[90vh]">
+            <div class="px-6 py-5 border-b border-js-border flex justify-between items-center bg-[#f8f9fa]">
+                <h3 class="text-xl font-bold text-js-text bg-clip-text text-transparent bg-gradient-primary">Edit User Data</h3>
+                <button onclick="closeModal('user-modal')" class="w-8 h-8 flex items-center justify-center rounded-full bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1">
+                <input type="hidden" id="edit-user-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Name</label>
+                        <input type="text" id="edit-user-name" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Username</label>
+                        <input type="text" id="edit-user-username" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Email</label>
+                        <input type="email" id="edit-user-email" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Phone</label>
+                        <input type="text" id="edit-user-phone" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Account Type</label>
+                        <select id="edit-user-type" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all">
+                            <option value="seeker">Job Seeker</option>
+                            <option value="poster">Job Poster (Company)</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Address / Location</label>
+                        <input type="text" id="edit-user-address" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all">
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-js-border bg-[#f8f9fa] flex justify-end gap-3 shrink-0">
+                <button onclick="closeModal('user-modal')" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-js-muted bg-white border border-js-border hover:bg-gray-50 transition-colors">Cancel</button>
+                <button onclick="saveUser()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-primary text-white shadow-md hover:shadow-lg transition-transform hover:-translate-y-0.5">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JOB EDIT / ADD MODAL (Z-70) -->
+    <div id="job-modal" class="fixed inset-0 z-[70] flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('job-modal')"></div>
+        <div class="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300 relative z-10 flex flex-col max-h-[90vh]">
+            <div class="px-6 py-5 border-b border-js-border flex justify-between items-center bg-[#f8f9fa]">
+                <h3 id="job-modal-title" class="text-xl font-bold text-js-text bg-clip-text text-transparent bg-gradient-primary">Edit Job</h3>
+                <button onclick="closeModal('job-modal')" class="w-8 h-8 flex items-center justify-center rounded-full bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1">
+                <input type="hidden" id="edit-job-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Job Title</label>
+                        <input type="text" id="edit-job-title" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Company</label>
+                        <input type="text" id="edit-job-company" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Salary (Annual)</label>
+                        <input type="number" id="edit-job-salary" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Location</label>
+                        <input type="text" id="edit-job-location" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Job Type</label>
+                        <!-- Custom JobSphere Listview Popup Integration -->
+                        <div class="popup-select-trigger" id="dispEditJobType" onclick="openPopupList('Select Job Type', 'dispEditJobType', 'edit-job-type', 'Full-time|Part-time|Remote|Internship|Any')">
+                            <span class="placeholder">Any</span>
+                        </div>
+                        <input type="hidden" id="edit-job-type" value="">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-js-muted mb-1.5">Description</label>
+                        <textarea id="edit-job-desc" rows="5" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-js-border bg-[#f8f9fa] flex justify-end gap-3 shrink-0">
+                <button onclick="closeModal('job-modal')" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-js-muted bg-white border border-js-border hover:bg-gray-50 transition-colors">Cancel</button>
+                <button onclick="saveJob()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-primary text-white shadow-md hover:shadow-lg transition-transform hover:-translate-y-0.5">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BANNER MODAL (Z-70) -->
+    <div id="banner-modal" class="fixed inset-0 z-[70] flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('banner-modal')"></div>
+        <div class="bg-white rounded-2xl w-full max-w-4xl overflow-hidden shadow-2xl flex flex-col md:flex-row transform scale-95 transition-transform duration-300 relative z-10 max-h-[90vh]">
+            
+            <!-- Form Area -->
+            <div class="p-6 md:w-1/2 flex flex-col border-b md:border-b-0 md:border-r border-js-border overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-primary" id="banner-modal-title">Create Banner</h3>
+                    <button onclick="closeModal('banner-modal')" class="md:hidden w-8 h-8 flex items-center justify-center rounded-full bg-[rgba(102,126,234,0.1)] text-js-primary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="space-y-4 flex-1">
+                    <input type="hidden" id="edit-banner-id">
+                    <div><label class="block text-xs font-bold text-js-muted mb-1.5">Title</label><input type="text" id="banner-title" oninput="updateLivePreview()" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all" placeholder="e.g. AI Engineer Needed"></div>
+                    <div><label class="block text-xs font-bold text-js-muted mb-1.5">Subtitle / Company</label><input type="text" id="banner-subtitle" oninput="updateLivePreview()" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all" placeholder="e.g. OpenAI"></div>
+                    <div><label class="block text-xs font-bold text-js-muted mb-1.5">Description</label><textarea id="banner-desc" rows="3" oninput="updateLivePreview()" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all resize-y" placeholder="Short description..."></textarea></div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-js-muted mb-1.5">Type</label>
+                            <select id="banner-type" onchange="updateLivePreview()" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all">
+                                <option value="trending">Trending</option>
+                                <option value="suggestion">Suggestion</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-js-muted mb-1.5">CSS Gradient (bg)</label>
+                            <input type="text" id="banner-bg" oninput="updateLivePreview()" class="w-full bg-white border-2 border-js-border rounded-xl px-4 py-2.5 text-sm focus:border-js-primary transition-all" placeholder="linear-gradient(...)">
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end gap-3 pt-4 shrink-0">
+                    <button onclick="closeModal('banner-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-js-muted border border-js-border hover:bg-gray-50 transition-colors hidden md:block">Cancel</button>
+                    <button onclick="saveBanner()" class="w-full md:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold bg-gradient-primary text-white shadow-md hover:shadow-lg transition-transform hover:-translate-y-0.5">Save</button>
+                </div>
+            </div>
+            
+            <!-- Preview Area -->
+            <div class="p-6 md:w-1/2 bg-[#f8f9fa] flex flex-col items-center justify-center relative shrink-0 min-h-[250px]">
+                <button onclick="closeModal('banner-modal')" class="absolute top-4 right-4 w-8 h-8 items-center justify-center rounded-full bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors hidden md:flex"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <h4 class="text-xs font-bold text-js-muted w-full text-center uppercase tracking-widest mb-6">Live Preview</h4>
+                
+                <div id="banner-preview-card" class="flex items-start gap-4 p-5 rounded-[15px] text-white shadow-[0_8px_25px_rgba(0,0,0,0.15)] w-full max-w-[340px] transition-all transform hover:-translate-y-1" style="background: linear-gradient(135deg,#667eea,#764ba2)">
+                    <div class="bg-white/20 p-3 rounded-full flex items-center justify-center shrink-0" id="banner-preview-icon"></div>
+                    <div>
+                        <h4 class="text-[16px] font-bold mb-1 leading-tight" id="banner-preview-title">Banner Title</h4>
+                        <span class="block text-[13px] font-semibold opacity-95 mb-2" id="banner-preview-subtitle">Subtitle</span>
+                        <p class="text-[12px] opacity-85 leading-[1.4]" id="banner-preview-desc">This is how the banner will look to users in the main app.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        /* ====================================================================
+           FIREBASE CONFIGURATION
+        ==================================================================== */
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js";
+        import { getDatabase, ref, onValue, remove, update, push } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOqeuDYX9GeJc7dlkrE64MF-aekSNokqM",
+            authDomain: "jobs-finder-and.firebaseapp.com",
+            projectId: "jobs-finder-and",
+            storageBucket: "jobs-finder-and.firebasestorage.app",
+            messagingSenderId: "925789478929",
+            appId: "1:925789478929:web:32f70f8a4fc288fef291b0",
+            measurementId: "G-P7FNJXHG1N"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Global State
+        let allJobs = {};
+        let allUsers = {};
+        let allBanners = {};
+        let allFeedback = {};
+        let allApplications = {};
+
+        // Init Icons
+        lucide.createIcons();
+
+        // Utility: Escape HTML
+        const escapeHtml = (s) => {
+            if (!s) return '';
+            return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        };
+
+        // Utility: Handle Email vs Phone Display
+        const getDisplayEmailPhone = (u) => {
+            let email = u.email || '';
+            if(!email || email.includes('@jobsphere.fake')) {
+                return u.phone || 'N/A';
+            }
+            return email;
+        };
+
+        /* ====================================================================
+           CUSTOM UI HELPERS (Modals, Toasts, Dropdowns)
+        ==================================================================== */
+        
+        window.openModal = (id) => {
+            const modal = document.getElementById(id);
+            if(modal) {
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                const content = modal.children[1];
+                if(content && content.classList.contains('scale-95')) {
+                    content.classList.remove('scale-95');
+                }
+            }
+        };
+
+        window.closeModal = (id) => {
+            const modal = document.getElementById(id);
+            if(modal) {
+                modal.classList.add('opacity-0', 'pointer-events-none');
+                const content = modal.children[1];
+                if(content && !content.classList.contains('scale-95')) {
+                    content.classList.add('scale-95');
+                }
+            }
+        };
+
+        window.showToast = (msg, iconType = 'success') => {
+            Swal.fire({
+                toast: true,
+                position: 'top', 
+                icon: iconType,
+                title: msg,
+                showConfirmButton: false,
+                timer: 3000,
+                customClass: {
+                    popup: 'rounded-xl shadow-[0_8px_25px_rgba(0,0,0,0.1)] border border-js-border !p-4 mt-4',
+                    title: 'font-sans font-semibold text-sm text-js-text',
+                }
+            });
+        };
+
+        window.confirmAction = (title, text, confirmBtnText, onConfirmCallback) => {
+            Swal.fire({
+                title: title,
+                text: text,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#f5576c', // Accent Red
+                cancelButtonColor: '#f8f9fa',
+                confirmButtonText: confirmBtnText,
+                customClass: {
+                    cancelButton: 'text-js-muted border border-js-border font-semibold rounded-xl px-5',
+                    confirmButton: 'font-semibold rounded-xl px-5 shadow-md',
+                    popup: 'rounded-2xl shadow-[0_10px_40px_rgba(0,0,0,0.15)]',
+                    title: 'font-bold text-js-text'
+                }
+            }).then((result) => {
+                if(result.isConfirmed) onConfirmCallback();
+            });
+        };
+
+        // Custom Popup Listview Logic
+        let currentPopupTargetId = '';
+        let currentPopupTargetValueId = '';
+
+        window.openPopupList = (title, targetDisplayId, targetValueId, optionsStr) => {
+            currentPopupTargetId = targetDisplayId;
+            currentPopupTargetValueId = targetValueId;
+            document.getElementById('popupListTitle').textContent = title;
+            
+            const opts = optionsStr.split('|');
+            const container = document.getElementById('popupListContainer');
+            const currentVal = document.getElementById(targetValueId).value;
+
+            container.innerHTML = opts.map(opt => {
+                const isSel = opt === currentVal;
+                return `<div class="popup-list-item ${isSel?'selected':''}" onclick="selectPopupOption('${escapeHtml(opt)}')">${escapeHtml(opt)}</div>`;
+            }).join('');
+            
+            openModal('popupListModal');
+        };
+
+        window.selectPopupOption = (val) => {
+            const dispEl = document.getElementById(currentPopupTargetId).querySelector('.placeholder');
+            dispEl.textContent = val;
+            document.getElementById(currentPopupTargetValueId).value = val;
+            closeModal('popupListModal');
+        };
+
+
+        /* ====================================================================
+           AUTHENTICATION LOGIC
+        ==================================================================== */
+        const checkAuth = () => {
+            if(sessionStorage.getItem('adminAuth') === 'true') {
+                document.getElementById('login-screen').classList.add('hide');
+                document.getElementById('dashboard-layout').classList.remove('hide');
+            }
+        };
+
+        window.handleLogin = (e) => {
+            e.preventDefault();
+            const pass = document.getElementById('admin-pass').value;
+            if(pass === 'admin123') {
+                sessionStorage.setItem('adminAuth', 'true');
+                document.getElementById('login-screen').classList.add('hide');
+                document.getElementById('dashboard-layout').classList.remove('hide');
+                showToast('Login successful! Welcome Admin.', 'success');
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Access Denied',
+                    text: 'Incorrect admin password.',
+                    confirmButtonColor: '#667eea',
+                    customClass: { popup: 'rounded-2xl', confirmButton: 'rounded-xl font-semibold px-5' }
+                });
+                document.getElementById('admin-pass').value = '';
+            }
+        };
+
+        window.handleLogout = () => {
+            sessionStorage.removeItem('adminAuth');
+            document.getElementById('admin-pass').value = '';
+            document.getElementById('dashboard-layout').classList.add('hide');
+            document.getElementById('login-screen').classList.remove('hide');
+            if(!document.getElementById('sidebar').classList.contains('-translate-x-full')) {
+                toggleSidebar();
+            }
+        };
+
+        checkAuth();
+
+        /* ====================================================================
+           NAVIGATION & UI LOGIC
+        ==================================================================== */
+        window.toggleSidebar = () => {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hide');
+        };
+
+        window.navTo = function(section) {
+            document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById(`nav-${section}`);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            document.querySelectorAll('main section').forEach(sec => sec.classList.add('hide'));
+            document.getElementById(`section-${section}`).classList.remove('hide');
+
+            const titles = {
+                'dashboard': 'Dashboard Overview',
+                'jobs': 'Manage Jobs',
+                'users': 'User Base',
+                'banners': 'Marquee Banners',
+                'ai': 'AI Assistant Settings',
+                'feedback': 'User Feedback'
+            };
+            document.getElementById('page-title').textContent = titles[section] || 'Admin Center';
+
+            if(window.innerWidth < 768 && !document.getElementById('sidebar').classList.contains('-translate-x-full')) {
+                toggleSidebar();
+            }
+        };
+
+        /* ====================================================================
+           REAL-TIME DATA SYNCING
+        ==================================================================== */
+
+        // 1. JOBS
+        onValue(ref(db, 'admin/jobs'), (snapshot) => {
+            const data = snapshot.val() || {};
+            allJobs = data;
+            document.getElementById('stat-jobs').textContent = Object.keys(data).length;
+            
+            const tbody = document.getElementById('jobs-tbody');
+            if(Object.keys(data).length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-js-muted">No jobs found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = Object.entries(data).reverse().map(([id, j]) => `
+                <tr class="hover:bg-js-bg transition-colors border-b border-js-border last:border-0">
+                    <td class="px-6 py-4 font-semibold text-js-text">${escapeHtml(j.title)}</td>
+                    <td class="px-6 py-4 text-js-muted">${escapeHtml(j.company)}</td>
+                    <td class="px-6 py-4"><span class="px-2.5 py-1 bg-[rgba(17,153,142,0.1)] text-[#11998e] rounded-lg text-xs font-semibold">${escapeHtml(j.jobType || j.workType || 'Any')}</span></td>
+                    <td class="px-6 py-4"><span class="px-2.5 py-1 bg-[rgba(102,126,234,0.1)] text-js-primary rounded-lg text-xs font-semibold">${escapeHtml(j.location)}</span></td>
+                    <td class="px-6 py-4 font-semibold text-[#11998e]">$${(parseInt(j.salary)||0).toLocaleString()}</td>
+                    <td class="px-6 py-4 text-right">
+                        <div class="flex items-center justify-end gap-2">
+                            <button onclick="openJobModal('${id}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors" title="Edit"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                            <button onclick="deleteJob('${id}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-[rgba(245,87,108,0.1)] text-[#f5576c] hover:bg-[#f5576c] hover:text-white transition-colors" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        });
+
+        // 2. USERS
+        onValue(ref(db, 'users'), (snapshot) => {
+            const data = snapshot.val() || {};
+            allUsers = data;
+            
+            let total = 0, seekers = 0, posters = 0;
+            for(const key in data) {
+                total++;
+                if(data[key].userType === 'poster') posters++;
+                else seekers++;
+            }
+            
+            document.getElementById('stat-users').textContent = total;
+            document.getElementById('stat-seekers').textContent = seekers;
+            document.getElementById('stat-posters').textContent = posters;
+
+            renderUsers();
+        });
+
+        window.renderUsers = () => {
+            const search = document.getElementById('user-search').value.toLowerCase().trim();
+            const tbody = document.getElementById('users-tbody');
+            
+            let filteredUsers = Object.entries(allUsers).reverse();
+            
+            if(search) {
+                filteredUsers = filteredUsers.filter(([id, u]) => {
+                    return (u.name && u.name.toLowerCase().includes(search)) || 
+                           (u.username && u.username.toLowerCase().includes(search)) ||
+                           (u.email && u.email.toLowerCase().includes(search)) ||
+                           (u.phone && u.phone.includes(search));
+                });
+            }
+
+            if(filteredUsers.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-js-muted">No matching users found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filteredUsers.map(([id, u]) => {
+                const isPoster = u.userType === 'poster';
+                const typeStyle = isPoster 
+                    ? 'text-[#f5576c] bg-[rgba(245,87,108,0.1)]' 
+                    : 'text-js-primary bg-[rgba(102,126,234,0.1)]';
+                return `
+                <tr class="hover:bg-js-bg transition-colors border-b border-js-border last:border-0">
+                    <td class="px-6 py-4">
+                        <div class="font-bold text-js-text">${escapeHtml(u.name || 'Unknown')}</div>
+                        <div class="text-xs text-js-muted mt-0.5">@${escapeHtml(u.username || 'user')}</div>
+                    </td>
+                    <td class="px-6 py-4 font-medium text-js-muted">${escapeHtml(getDisplayEmailPhone(u))}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide ${typeStyle}">${escapeHtml(u.userType || 'seeker')}</span>
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <div class="flex items-center justify-end gap-2">
+                            <button onclick="openUserModal('${id}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors" title="Edit User"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                            <button onclick="deleteUser('${id}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-[rgba(245,87,108,0.1)] text-[#f5576c] hover:bg-[#f5576c] hover:text-white transition-colors" title="Delete User"><i data-lucide="user-x" class="w-4 h-4"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `}).join('');
+            lucide.createIcons();
+        };
+
+        // 3. APPLICATIONS
+        onValue(ref(db, 'applications'), (snapshot) => {
+            const data = snapshot.val() || {};
+            allApplications = data;
+            document.getElementById('stat-apps').textContent = Object.keys(data).length;
+            
+            // Refresh modal if open
+            if(!document.getElementById('apps-modal').classList.contains('opacity-0')) {
+                openAppsModal();
+            }
+        });
+
+        // 4. AI CONFIG
+        onValue(ref(db, 'admin/ChatBot'), (snapshot) => {
+            const data = snapshot.val() || {};
+            document.getElementById('ai-apikey').value = data.ApiKey || '';
+            document.getElementById('ai-model').value = data.Model || 'openai/gpt-3.5-turbo';
+            document.getElementById('ai-role').value = data.Role || 'You are Joby, an AI career assistant.';
+        });
+
+        // 5. BANNERS
+        onValue(ref(db, 'admin/banners'), (snapshot) => {
+            const data = snapshot.val() || {};
+            allBanners = data;
+            const grid = document.getElementById('banners-grid');
+            
+            if(Object.keys(data).length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-js-muted bg-white border border-js-border rounded-2xl">No banners active. Create one to highlight jobs.</div>`;
+                return;
+            }
+
+            grid.innerHTML = Object.entries(data).map(([id, b]) => `
+                <div class="bg-white border border-js-border p-5 rounded-2xl flex flex-col justify-between shadow-[0_4px_15px_rgba(0,0,0,0.02)] hover:-translate-y-1 transition-transform">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-md" style="background: ${b.bg || 'linear-gradient(135deg,#667eea,#764ba2)'}">
+                            ${b.type === 'trending' ? '<i data-lucide="trending-up" class="w-5 h-5"></i>' : '<i data-lucide="zap" class="w-5 h-5"></i>'}
+                        </div>
+                        <div>
+                            <h4 class="text-js-text font-bold text-sm mb-0.5">${escapeHtml(b.title)}</h4>
+                            <p class="text-xs text-js-primary font-semibold mb-1.5">${escapeHtml(b.subtitle || b.company || '')}</p>
+                            <p class="text-[13px] text-js-muted leading-snug line-clamp-2">${escapeHtml(b.desc)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-4 border-t border-js-border">
+                        <span class="text-[11px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider ${b.type === 'trending' ? 'bg-[rgba(245,87,108,0.1)] text-[#f5576c]' : 'bg-[rgba(102,126,234,0.1)] text-js-primary'}">${b.type || 'suggestion'}</span>
+                        <div class="flex gap-2">
+                            <button onclick="openBannerModal('${id}')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors">Edit</button>
+                            <button onclick="deleteBanner('${id}')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[rgba(245,87,108,0.1)] text-[#f5576c] hover:bg-[#f5576c] hover:text-white transition-colors">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        });
+
+        // 6. FEEDBACK
+        onValue(ref(db, 'feedback'), (snapshot) => {
+            const data = snapshot.val() || {};
+            allFeedback = data;
+            const tbody = document.getElementById('feedback-tbody');
+
+            if(Object.keys(data).length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="px-6 py-8 text-center text-js-muted">Inbox is empty.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = Object.entries(data).reverse().map(([id, f]) => `
+                <tr class="hover:bg-js-bg transition-colors border-b border-js-border last:border-0 align-top">
+                    <td class="px-6 py-4">
+                        <div class="font-bold text-js-text">${escapeHtml(f.name)}</div>
+                        <div class="text-xs text-js-primary font-medium mt-1">${escapeHtml(f.email)}</div>
+                        ${f.phone ? `<div class="text-xs text-js-muted mt-0.5">${escapeHtml(f.phone)}</div>` : ''}
+                        <div class="text-[11px] text-[#aaa] mt-2">${new Date(f.timestamp).toLocaleString()}</div>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-js-muted whitespace-pre-wrap leading-relaxed">${escapeHtml(f.message)}</td>
+                    <td class="px-6 py-4 text-right">
+                        <button onclick="deleteFeedback('${id}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-[rgba(245,87,108,0.1)] text-[#f5576c] hover:bg-[#f5576c] hover:text-white transition-colors" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        });
+
+        /* ====================================================================
+           MODALS & CRUD OPERATIONS
+        ==================================================================== */
+
+        // --- DASHBOARD POPUPS ---
+
+        window.openJobsBreakdownModal = () => {
+            const listEl = document.getElementById('jobs-breakdown-list');
+            let counts = { 'Full-time': 0, 'Part-time': 0, 'Remote': 0, 'Internship': 0, 'Other': 0 };
+            let total = 0;
+
+            Object.values(allJobs).forEach(j => {
+                total++;
+                let type = j.jobType || j.workType || 'Other';
+                if(counts[type] !== undefined) {
+                    counts[type]++;
+                } else if(type.includes('Full')) { counts['Full-time']++; }
+                else if(type.includes('Part')) { counts['Part-time']++; }
+                else { counts['Other']++; }
+            });
+
+            listEl.innerHTML = Object.entries(counts).map(([type, count]) => `
+                <li onclick="openCategoryJobsModal('${type}')" class="flex justify-between items-center bg-[#f8f9fa] border border-js-border p-4 rounded-xl cursor-pointer hover:bg-white hover:shadow-md transition-all">
+                    <span class="font-semibold text-js-text flex items-center"><i data-lucide="folder" class="w-4 h-4 mr-2 text-js-muted"></i> ${type}</span>
+                    <span class="bg-gradient-primary text-white text-xs font-bold px-3 py-1 rounded-full">${count}</span>
+                </li>
+            `).join('') + `
+                <li class="flex justify-between items-center bg-[rgba(102,126,234,0.1)] border border-[rgba(102,126,234,0.2)] p-4 rounded-xl mt-4">
+                    <span class="font-bold text-js-primary">Total Jobs Database</span>
+                    <span class="text-js-primary font-extrabold">${total}</span>
+                </li>
+            `;
+            lucide.createIcons();
+            openModal('jobs-breakdown-modal');
+        };
+
+        window.openCategoryJobsModal = (type) => {
+            // Stacked over the breakdown modal
+            const listEl = document.getElementById('category-jobs-list');
+            document.getElementById('category-jobs-title').textContent = type + ' Jobs';
+            
+            let filtered = Object.entries(allJobs).filter(([id, j]) => {
+                let jType = j.jobType || j.workType || 'Other';
+                if(type === 'Other') return !jType.includes('Full') && !jType.includes('Part') && !jType.includes('Remote') && !jType.includes('Internship');
+                if(type === 'Full-time') return jType.includes('Full');
+                if(type === 'Part-time') return jType.includes('Part');
+                return jType === type;
+            });
+
+            if(filtered.length === 0) {
+                listEl.innerHTML = `<div class="p-6 text-center text-js-muted">No jobs found in this category.</div>`;
+            } else {
+                listEl.innerHTML = filtered.reverse().map(([id, j]) => `
+                    <div class="p-5 hover:bg-js-bg flex flex-col sm:flex-row justify-between sm:items-center gap-4 transition-colors">
+                        <div>
+                            <h4 class="font-bold text-js-text">${escapeHtml(j.title)}</h4>
+                            <div class="text-sm text-js-muted mt-0.5">${escapeHtml(j.company)} • ${escapeHtml(j.location)}</div>
+                            <div class="text-xs font-bold text-[#11998e] mt-1.5">$${(parseInt(j.salary)||0).toLocaleString()}</div>
+                        </div>
+                        <div class="flex gap-2 shrink-0">
+                            <button onclick="openJobModal('${id}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                            <button onclick="deleteJob('${id}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-[rgba(245,87,108,0.1)] text-[#f5576c] hover:bg-[#f5576c] hover:text-white transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            lucide.createIcons();
+            openModal('category-jobs-modal');
+        };
+
+        window.openUserListModal = (type) => {
+            const listEl = document.getElementById('user-list-ul');
+            const title = type === 'poster' ? 'Companies (Posters)' : 'Job Seekers';
+            document.getElementById('user-list-title').textContent = title;
+
+            let filtered = Object.entries(allUsers).filter(([id, u]) => {
+                if(type === 'poster') return u.userType === 'poster';
+                return u.userType !== 'poster';
+            });
+
+            if(filtered.length === 0) {
+                listEl.innerHTML = `<li class="p-6 text-center text-js-muted">No ${title.toLowerCase()} found.</li>`;
+            } else {
+                listEl.innerHTML = filtered.reverse().map(([id, u]) => `
+                    <li class="p-4 hover:bg-js-bg transition-colors flex justify-between items-center gap-3">
+                        <div>
+                            <div class="font-bold text-js-text">${escapeHtml(u.name || 'Unknown')}</div>
+                            <div class="text-xs text-js-muted mt-0.5">@${escapeHtml(u.username || 'user')}</div>
+                            <div class="text-xs font-medium text-js-primary mt-1">${escapeHtml(getDisplayEmailPhone(u))}</div>
+                        </div>
+                        <button onclick="openUserModal('${id}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-[rgba(102,126,234,0.1)] text-js-primary hover:bg-js-primary hover:text-white transition-colors shrink-0"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                    </li>
+                `).join('');
+            }
+            lucide.createIcons();
+            openModal('user-list-modal');
+        };
+
+        window.openAppsModal = () => {
+            const listEl = document.getElementById('apps-list');
+            
+            if(Object.keys(allApplications).length === 0) {
+                listEl.innerHTML = `<li class="p-6 text-center text-js-muted">No applications found.</li>`;
+            } else {
+                listEl.innerHTML = Object.entries(allApplications).reverse().map(([appId, a]) => `
+                    <li class="p-5 hover:bg-js-bg transition-colors flex justify-between items-start gap-4">
+                        <div>
+                            <div class="font-bold text-js-text">${escapeHtml(a.name || 'Unknown User')}</div>
+                            <div class="text-[13px] text-js-muted mt-1 leading-snug">
+                                Sent request to <span class="font-semibold text-js-text">${escapeHtml(a.company)}</span> for the role of <span class="font-semibold text-js-primary">${escapeHtml(a.jobTitle)}</span>.
+                            </div>
+                            <div class="text-[11px] text-[#aaa] mt-2 font-medium">${new Date(a.timestamp).toLocaleString()}</div>
+                        </div>
+                        <button onclick="deleteApp('${appId}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-[rgba(245,87,108,0.1)] text-[#f5576c] hover:bg-[#f5576c] hover:text-white transition-colors shrink-0" title="Delete Request"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </li>
+                `).join('');
+            }
+            lucide.createIcons();
+            openModal('apps-modal');
+        };
+
+        window.deleteApp = (id) => {
+            confirmAction('Delete Request?', 'Remove this job application request?', 'Yes, delete', () => {
+                remove(ref(db, `applications/${id}`)).then(() => {
+                    showToast('Application deleted successfully');
+                });
+            });
+        };
+
+        // --- JOBS ---
+
+        window.openJobModal = (id) => {
+            const titleEl = document.getElementById('job-modal-title');
+            if(id && allJobs[id]) {
+                const job = allJobs[id];
+                titleEl.textContent = 'Edit Job';
+                document.getElementById('edit-job-id').value = id;
+                document.getElementById('edit-job-title').value = job.title || '';
+                document.getElementById('edit-job-company').value = job.company || '';
+                document.getElementById('edit-job-salary').value = parseInt(job.salary) || 0;
+                document.getElementById('edit-job-location').value = job.location || '';
+                
+                // Set custom dropdown display
+                const typeVal = job.jobType || job.workType || 'Any';
+                document.getElementById('edit-job-type').value = typeVal;
+                document.getElementById('dispEditJobType').querySelector('.placeholder').textContent = typeVal;
+
+                document.getElementById('edit-job-desc').value = job.desc || job.description || '';
+            } else {
+                titleEl.textContent = 'Add New Job';
+                document.getElementById('edit-job-id').value = '';
+                document.getElementById('edit-job-title').value = '';
+                document.getElementById('edit-job-company').value = '';
+                document.getElementById('edit-job-salary').value = '';
+                document.getElementById('edit-job-location').value = '';
+                
+                document.getElementById('edit-job-type').value = 'Any';
+                document.getElementById('dispEditJobType').querySelector('.placeholder').textContent = 'Any';
+
+                document.getElementById('edit-job-desc').value = '';
+            }
+            
+            openModal('job-modal');
+        };
+
+        window.saveJob = () => {
+            const id = document.getElementById('edit-job-id').value;
+            const data = {
+                title: document.getElementById('edit-job-title').value.trim(),
+                company: document.getElementById('edit-job-company').value.trim(),
+                salary: parseInt(document.getElementById('edit-job-salary').value) || 0,
+                location: document.getElementById('edit-job-location').value.trim(),
+                jobType: document.getElementById('edit-job-type').value,
+                desc: document.getElementById('edit-job-desc').value.trim(),
+                postedBy: 'admin'
+            };
+
+            if(!data.title || !data.company) {
+                showToast('Title and Company are required.', 'error');
+                return;
+            }
+            
+            confirmAction(id ? 'Update Job?' : 'Add New Job?', 'Are you sure you want to save this job?', 'Yes, save it', () => {
+                if(id) {
+                    update(ref(db, `admin/jobs/${id}`), data).then(() => {
+                        showToast('Job updated successfully');
+                        closeModal('job-modal');
+                    }).catch(e => showToast(e.message, 'error'));
+                } else {
+                    data.postedAt = Date.now();
+                    push(ref(db, `admin/jobs`), data).then(() => {
+                        showToast('New Job added successfully');
+                        closeModal('job-modal');
+                    }).catch(e => showToast(e.message, 'error'));
+                }
+            });
+        };
+
+        window.deleteJob = (id) => {
+            confirmAction('Delete Job?', 'This action cannot be undone.', 'Yes, delete it', () => {
+                remove(ref(db, `admin/jobs/${id}`)).then(() => {
+                    showToast('Job deleted successfully');
+                    // Automatically refresh if specific category modal is open
+                    if(!document.getElementById('category-jobs-modal').classList.contains('opacity-0')) {
+                        const title = document.getElementById('category-jobs-title').textContent.replace(' Jobs','');
+                        setTimeout(() => openCategoryJobsModal(title), 300);
+                    }
+                });
+            });
+        };
+
+        // --- USERS ---
+
+        window.openUserModal = (id) => {
+            const u = allUsers[id];
+            if(!u) return;
+            document.getElementById('edit-user-id').value = id;
+            document.getElementById('edit-user-name').value = u.name || '';
+            document.getElementById('edit-user-username').value = u.username || '';
+            document.getElementById('edit-user-email').value = u.email || '';
+            document.getElementById('edit-user-phone').value = u.phone || '';
+            document.getElementById('edit-user-type').value = u.userType || 'seeker';
+            document.getElementById('edit-user-address').value = u.address || '';
+            
+            openModal('user-modal');
+        };
+
+        window.saveUser = () => {
+            const id = document.getElementById('edit-user-id').value;
+            const data = {
+                name: document.getElementById('edit-user-name').value.trim(),
+                username: document.getElementById('edit-user-username').value.trim(),
+                email: document.getElementById('edit-user-email').value.trim(),
+                phone: document.getElementById('edit-user-phone').value.trim(),
+                userType: document.getElementById('edit-user-type').value,
+                address: document.getElementById('edit-user-address').value.trim()
+            };
+
+            confirmAction('Update User?', 'Save changes to this user profile?', 'Yes, update', () => {
+                update(ref(db, `users/${id}`), data).then(() => {
+                    showToast('User data updated');
+                    closeModal('user-modal');
+                }).catch(e => showToast(e.message, 'error'));
+            });
+        };
+
+        window.deleteUser = (id) => {
+            confirmAction('Delete User?', 'This permanently removes the user from the database.', 'Yes, delete user', () => {
+                remove(ref(db, `users/${id}`)).then(() => {
+                    showToast('User removed successfully');
+                });
+            });
+        };
+
+        // --- BANNERS ---
+
+        window.openBannerModal = (id = null) => {
+            if(id && allBanners[id]) {
+                const b = allBanners[id];
+                document.getElementById('banner-modal-title').textContent = 'Edit Banner';
+                document.getElementById('edit-banner-id').value = id;
+                document.getElementById('banner-title').value = b.title || '';
+                document.getElementById('banner-subtitle').value = b.subtitle || b.company || '';
+                document.getElementById('banner-desc').value = b.desc || '';
+                document.getElementById('banner-type').value = b.type || 'suggestion';
+                document.getElementById('banner-bg').value = b.bg || 'linear-gradient(135deg,#667eea,#764ba2)';
+            } else {
+                document.getElementById('banner-modal-title').textContent = 'Create Banner';
+                document.getElementById('edit-banner-id').value = '';
+                document.getElementById('banner-title').value = '';
+                document.getElementById('banner-subtitle').value = '';
+                document.getElementById('banner-desc').value = '';
+                document.getElementById('banner-type').value = 'suggestion';
+                document.getElementById('banner-bg').value = 'linear-gradient(135deg,#667eea,#764ba2)';
+            }
+            
+            updateLivePreview();
+            openModal('banner-modal');
+        };
+
+        window.updateLivePreview = () => {
+            const title = document.getElementById('banner-title').value || 'Banner Title';
+            const sub = document.getElementById('banner-subtitle').value || 'Subtitle';
+            const desc = document.getElementById('banner-desc').value || 'This is how the banner will look to users in the main app.';
+            const type = document.getElementById('banner-type').value;
+            const bg = document.getElementById('banner-bg').value || 'linear-gradient(135deg,#667eea,#764ba2)';
+
+            document.getElementById('banner-preview-title').textContent = title;
+            document.getElementById('banner-preview-subtitle').textContent = sub;
+            document.getElementById('banner-preview-desc').textContent = desc;
+            document.getElementById('banner-preview-card').style.background = bg;
+
+            const iconStr = type === 'trending' 
+              ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>`
+              : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`;
+            document.getElementById('banner-preview-icon').innerHTML = iconStr;
+        };
+
+        window.saveBanner = () => {
+            const id = document.getElementById('edit-banner-id').value;
+            const data = {
+                title: document.getElementById('banner-title').value.trim(),
+                subtitle: document.getElementById('banner-subtitle').value.trim(),
+                desc: document.getElementById('banner-desc').value.trim(),
+                type: document.getElementById('banner-type').value,
+                bg: document.getElementById('banner-bg').value.trim()
+            };
+
+            if(!data.title) {
+                showToast('Banner Title is required', 'error');
+                return;
+            }
+
+            confirmAction('Save Banner?', 'Push this banner live to users?', 'Yes, save it', () => {
+                if(id) {
+                    update(ref(db, `admin/banners/${id}`), data).then(() => {
+                        showToast('Banner updated successfully');
+                        closeModal('banner-modal');
+                    });
+                } else {
+                    push(ref(db, 'admin/banners'), data).then(() => {
+                        showToast('Banner created successfully');
+                        closeModal('banner-modal');
+                    });
+                }
+            });
+        };
+
+        window.deleteBanner = (id) => {
+            confirmAction('Delete Banner?', 'Remove this banner from the app?', 'Yes, delete', () => {
+                remove(ref(db, `admin/banners/${id}`)).then(() => {
+                    showToast('Banner deleted successfully');
+                });
+            });
+        };
+
+        // --- AI CONFIG ---
+
+        window.saveAIConfig = (e) => {
+            e.preventDefault();
+            const data = {
+                ApiKey: document.getElementById('ai-apikey').value.trim(),
+                Model: document.getElementById('ai-model').value.trim(),
+                Role: document.getElementById('ai-role').value.trim()
+            };
+
+            confirmAction('Update AI Config?', 'These changes affect the chatbot globally.', 'Yes, update', () => {
+                update(ref(db, 'admin/ChatBot'), data).then(() => {
+                    showToast('AI Settings updated successfully');
+                }).catch(err => showToast(err.message, 'error'));
+            });
+        };
+
+        // --- FEEDBACK ---
+
+        window.deleteFeedback = (id) => {
+             confirmAction('Delete Message?', 'Remove this feedback message?', 'Yes, delete', () => {
+                 remove(ref(db, `feedback/${id}`)).then(() => {
+                     showToast('Message deleted');
+                 });
+             });
+        };
+
+        window.clearAllFeedback = () => {
+            if(Object.keys(allFeedback).length === 0) {
+                showToast('Inbox is already empty', 'error');
+                return;
+            }
+            confirmAction('Clear All Feedback?', 'This will permanently delete ALL user messages.', 'Yes, clear all', () => {
+                remove(ref(db, 'feedback')).then(() => {
+                    showToast('All feedback cleared');
+                });
+            });
+        };
+
+    </script>
+</body>
+</html>
